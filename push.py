@@ -26,6 +26,10 @@ CONFIG_PATH = ROOT / "config.json"
 DB_PATH = ROOT / "data" / "theory.db"
 
 API = "https://sctapi.ftqq.com/{key}.send"
+# 当天文章还太少（例如只抓到 1 篇）时先不推，等下一次定时运行；
+# 18:00 之后无论多少都推，避免当天一条都不发。
+MIN_PUSH = 10
+LATE_HOUR = 18
 DEFAULT_CONFIG = {
     "serverchan": {"sendkey": ""},
     "push": {"max_items": 80, "skip_empty": True},
@@ -136,6 +140,10 @@ def main() -> int:
         return 0
     if not dry and not force and already_pushed(conn, day):
         print(f"{day} 已经推过，跳过（用 --force 强制重推）。")
+        conn.close()
+        return 0
+    if not dry and not force and len(arts) < MIN_PUSH and datetime.now().hour < LATE_HOUR:
+        print(f"{day} 目前只有 {len(arts)} 篇（不足 {MIN_PUSH} 篇），等下一次运行再推。")
         conn.close()
         return 0
 

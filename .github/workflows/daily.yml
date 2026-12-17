@@ -10,7 +10,10 @@ on:
     - cron: "10 3 * * *"
     # UTC 04:40 = 北京 12:40
     - cron: "40 4 * * *"
-    # UTC 13:00 = 北京时间 21:00 —— 只补抓当天傍晚发布的新文章、刷新网页，不重复推送
+    # UTC 13:00 = 北京时间 21:00 —— 再跑一次：补抓当天傍晚发布的新文章、刷新网页。
+    # 注意：这里不再按 schedule 传 --no-push。GitHub 的定时任务经常延迟数小时到达，
+    # 延迟的 21:00 运行会带着原来的 schedule 值在次日早上执行，若仍按它跳过推送，
+    # 当天就一条都推不出去。是否推送统一由 push.py 查 pushes 表判断（当天推过就跳过）。
     - cron: "0 13 * * *"
   workflow_dispatch: # 支持手动触发，方便调试
     inputs:
@@ -53,10 +56,6 @@ jobs:
           TZ: Asia/Shanghai
         run: |
           ARGS=""
-          # 21:00 那次只刷新网页；push.py 内部还有「当天已推则跳过」兜底
-          if [ "${{ github.event.schedule }}" = "0 13 * * *" ]; then
-            ARGS="--no-push"
-          fi
           if [ "${{ inputs.force }}" = "true" ]; then
             ARGS="$ARGS --force"
           fi
